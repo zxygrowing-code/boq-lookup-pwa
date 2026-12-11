@@ -1,0 +1,27 @@
+# 严禁提交任何产品库、价格数据、Excel 表格或离线数据包
+data/
+**/data/
+
+*.boqpack
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+
+*_catalog.json
+*_meta.json
+*_prev.json
+distribution_rules*.json
+
+*.gz
+*.enc
+*.zip
+*.7z
+*.rar
+
+.env
+.env.*
+_backup*
+.DS_Store
+Thumbs.db
+desktop.ini
