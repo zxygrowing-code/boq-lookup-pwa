@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0f2742" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="查价助手" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>查价助手</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- 固定顶部：品牌 + 数据新鲜度 + 搜索 + 工具栏 -->
+  <header class="app-header" id="appHeader">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">价</div>
+        <div class="brand-text">
+          <h1>查价助手</h1>
+          <button type="button" id="freshPill" class="fresh-pill fresh-gray">未导入数据</button>
+        </div>
+      </div>
+      <button type="button" id="btnOpenData" class="top-btn" aria-label="数据包管理">
+        <span class="top-btn-ico" aria-hidden="true">📦</span><span>数据包</span>
+      </button>
+    </div>
+
+    <div class="search-row">
+      <div class="search-box">
+        <textarea id="q" rows="1" enterkeyhint="search" inputmode="search" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="物料号 / 型号，多个用逗号·空格·换行分隔"></textarea>
+        <button type="button" id="btnClearQ" class="clear-x hidden" aria-label="清空">✕</button>
+      </div>
+      <button type="button" id="btnSearch" class="btn-primary search-go">查询</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="seg" role="tablist" aria-label="视图切换">
+        <button type="button" data-view="card" class="active">卡片</button>
+        <button type="button" data-view="table">表格</button>
+      </div>
+      <div class="filters" id="filters">
+        <button type="button" data-filter="all" class="chip active">全部</button>
+        <button type="button" data-filter="priced" class="chip">国家库有价</button>
+        <button type="button" data-filter="alert" class="chip">状态异常</button>
+      </div>
+      <button type="button" id="btnOpenExtras" class="chip chip-extra">字段 <span id="extraCount">0/6</span></button>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    <div id="historyRow" class="history-row hidden"></div>
+    <div id="statusBar" class="status-bar hidden"></div>
+    <div id="suggestBar" class="suggest-bar hidden"></div>
+    <div id="results" class="results"></div>
+    <div id="emptyState" class="empty-state">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>正在加载本地价格库…</p>
+    </div>
+  </main>
+
+  <!-- 底部单手快捷栏 -->
+  <nav class="bottombar" aria-label="快捷操作">
+    <button type="button" id="navSearch"><span class="nav-ico" aria-hidden="true">🔍</span><span>搜索</span></button>
+    <button type="button" id="navPaste"><span class="nav-ico" aria-hidden="true">📋</span><span>粘贴查</span></button>
+    <button type="button" id="navExtras"><span class="nav-ico" aria-hidden="true">🧩</span><span>字段</span></button>
+    <button type="button" id="navData"><span class="nav-ico" aria-hidden="true">📦</span><span>数据包</span></button>
+    <button type="button" id="navTop"><span class="nav-ico" aria-hidden="true">⬆️</span><span>顶部</span></button>
+  </nav>
+
+  <!-- 底部抽屉 -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+
+  <section id="sheetData" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetDataTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetDataTitle">离线数据包</h2>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body" id="dataSheetBody"></div>
+    <div class="sheet-foot">
+      <button type="button" id="btnImport" class="btn-primary btn-block">导入 / 覆盖更新数据包</button>
+    </div>
+  </section>
+
+  <section id="sheetExtras" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetExtrasTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetExtrasTitle">补充字段 <span id="extraCount2" class="pill">0 / 6</span></h2>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="hint">最多 6 个，显示在卡片「补充字段」区与表格末尾。点击已选项可移除。</p>
+      <div id="extraSelected" class="chip-wrap"></div>
+      <input id="extraSearch" class="text-input" type="search" placeholder="筛选字段名…" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <div id="extraPicker"></div>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" id="btnExtraClear" class="btn-ghost">清空已选</button>
+      <button type="button" class="btn-primary" data-close-sheet>完成</button>
+    </div>
+  </section>
+
+  <section id="sheetDetail" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetDetailTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetDetailTitle">详情</h2>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body" id="detailBody"></div>
+    <div class="sheet-foot" id="detailFoot"></div>
+  </section>
+
+  <section id="sheetPwd" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetPwdTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetPwdTitle">输入数据包口令</h2>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="hint" id="pwdFileName"></p>
+      <input id="pwdInput" class="text-input" type="password" autocomplete="off" placeholder="桌面端导出时设置的口令" />
+      <p id="pwdError" class="error-text hidden"></p>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" id="btnPwdOk" class="btn-primary btn-block">解密并导入</button>
+    </div>
+  </section>
+
+  <div id="busy" class="busy hidden" role="status" aria-live="polite"><div class="spinner"></div><span id="busyText">处理中…</span></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <input id="fileInput" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+
+  <script src="./js/core_utils.js"></script>
+  <script src="./js/lookup_engine.js"></script>
+  <script src="./js/pack_codec.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
